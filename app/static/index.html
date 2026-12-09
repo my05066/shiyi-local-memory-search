@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f8f4">
+  <title>拾忆 · 个人资料搜索</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true">拾</span><span>拾忆</span></div>
+    <div class="privacy"><i></i> 本地运行</div>
+  </header>
+  <div class="layout">
+    <aside aria-labelledby="library-title">
+      <h2 id="library-title"><span class="folder-icon" aria-hidden="true"></span>资料夹</h2>
+      <p class="muted">选择平时存放截图、照片和文档的资料夹。</p>
+      <form id="folder-form">
+        <label class="sr" for="path">本地资料夹路径</label>
+        <input id="path" name="path" placeholder="输入本地资料夹完整路径" required>
+        <button class="add" type="submit">添加资料夹</button>
+      </form>
+      <p id="folder-error" class="error" role="alert" hidden></p>
+      <ul id="folders" class="folders"></ul>
+      <div class="library-status">
+        <div class="status-head"><strong>索引状态</strong><button id="reindex" class="text-button" type="button" disabled>重新索引</button></div>
+        <p id="status" role="status">正在读取资料库…</p>
+        <progress id="progress" value="0" max="1" hidden aria-label="索引进度"></progress>
+        <p id="current" class="current"></p>
+        <div class="stats"><div><strong id="files">–</strong><span>文件</span></div><div><strong id="records">–</strong><span>索引记录</span></div></div>
+        <p class="model-status"><span class="model-dot" aria-hidden="true"></span><span id="model-status" role="status">语义模型 · 正在读取</span></p>
+        <p id="warning" class="notice" hidden></p>
+      </div>
+    </aside>
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-ornament" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <h1 id="hero-title">想起一点，就能找到。</h1>
+        <p>描述你记得的样子，找回散落在电脑里的资料。</p>
+        <form id="search-form" class="search" role="search">
+          <span class="glass" aria-hidden="true"></span>
+          <label class="sr" for="query">描述你要找的资料</label>
+          <input id="query" name="q" maxlength="300" placeholder="例如：蓝色背景的 Python 教程截图" aria-keyshortcuts="/" required>
+          <button type="submit">搜索</button>
+        </form>
+        <div class="examples"><span>试试搜索</span>
+          <button type="button">蓝色背景的 Python 教程截图</button>
+          <button type="button">老师发的实验安排表</button>
+          <button type="button">神经网络的课件</button>
+        </div>
+      </section>
+      <section class="results" aria-labelledby="results-title">
+        <div class="results-head"><h2 id="results-title">搜索结果</h2><span id="result-count"></span></div>
+        <div id="message" class="empty" role="status">
+          <div class="empty-icon"><span class="glass" aria-hidden="true"></span></div>
+          <strong>你的资料，随时找得回来</strong>
+          <p>添加一个资料夹，等索引完成后就可以搜索。</p>
+        </div>
+        <div id="grid" class="grid"></div>
+      </section>
+    </main>
+  </div>
+  <dialog id="page-preview">
+    <form method="dialog"><button class="close" aria-label="关闭">×</button></form>
+    <h2 id="preview-title">幻灯片预览</h2>
+    <img id="preview-image" alt="幻灯片预览">
+  </dialog>
+  <dialog id="location">
+    <form method="dialog"><button class="close" aria-label="关闭">×</button></form>
+    <h2>文件位置</h2>
+    <p id="location-path"></p>
+    <button id="copy" class="add" type="button">复制路径</button>
+    <span id="copy-status" role="status"></span>
+  </dialog>
+</body>
+</html>
