@@ -1,0 +1,4 @@
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="sample" path="sample/" />
+    <cache-path name="viewer" path="viewer/" />
+</paths>

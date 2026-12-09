@@ -26,3 +26,9 @@ application {
 tasks.named<JavaExec>("run") {
     workingDir = projectDir
 }
+
+tasks.register<JavaExec>("verifyDecode") {
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("cn.shiyi.memory.harness.DecodeVerificationKt")
+    maxHeapSize = "256m"
+}

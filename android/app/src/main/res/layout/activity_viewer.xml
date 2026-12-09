@@ -1,6 +1,109 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#13251D" android:orientation="vertical" android:padding="14dp" android:id="@+id/screen">
-    <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="返回拾忆" android:id="@+id/close" style="@style/Chip" />
-    <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitCenter" android:id="@+id/full_image" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textColor="#FFFFFF" android:layout_marginTop="8dp" android:id="@+id/viewer_name" style="@style/Heading" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textColor="#D1E3D6" android:layout_marginBottom="8dp" android:id="@+id/viewer_source" style="@style/Body" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/screen"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#13251D"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <Button
+        android:id="@+id/close"
+        style="@style/Chip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="返回" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <cn.shiyi.memory.ZoomImageView
+            android:id="@+id/full_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="matrix" />
+
+        <TextView
+            android:id="@+id/viewer_message"
+            style="@style/Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:textColor="#D1E3D6"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/viewer_name"
+        style="@style/Heading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:ellipsize="middle"
+        android:maxLines="1"
+        android:textColor="#FFFFFF" />
+
+    <TextView
+        android:id="@+id/viewer_details"
+        style="@style/Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#D1E3D6" />
+
+    <TextView
+        android:id="@+id/viewer_source"
+        style="@style/Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="#D1E3D6" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/viewer_save"
+            style="@style/Chip"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="2"
+            android:paddingHorizontal="4dp"
+            android:text="保存副本到相册" />
+
+        <Button
+            android:id="@+id/viewer_share"
+            style="@style/Chip"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:paddingHorizontal="4dp"
+            android:text="分享" />
+
+        <Button
+            android:id="@+id/viewer_open"
+            style="@style/Chip"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="2"
+            android:paddingHorizontal="4dp"
+            android:text="用系统相册打开" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/viewer_copy_note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="原图已在你的相册中，这里保存一份副本"
+        android:textColor="#D1E3D6"
+        android:textSize="12sp" />
 </LinearLayout>

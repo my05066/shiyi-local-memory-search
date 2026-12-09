@@ -14,5 +14,15 @@
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="1. 荣耀或华为手机可进入「设置 → 应用 → 拾忆 → 耗电管理」。&#10;2. 选择允许后台运行，或在电池优化设置中取消对拾忆的优化。" android:layout_marginVertical="10dp" style="@style/Body" />
             <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="打开电池优化设置" android:id="@+id/battery_settings" style="@style/Action" />
         </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Card">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="运行记录" style="@style/Heading" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/crash_record_time" android:text="暂无运行记录" android:layout_marginTop="8dp" style="@style/Body" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/crash_record_path" android:textSize="12sp" android:visibility="gone" style="@style/Body" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+                <Button android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:id="@+id/view_crash_record" android:text="查看记录" style="@style/Chip" />
+                <Button android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:id="@+id/share_crash_record" android:text="分享记录" style="@style/Action" />
+            </LinearLayout>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/crash_record_details" android:layout_marginTop="8dp" android:visibility="gone" android:textIsSelectable="true" style="@style/Body" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
