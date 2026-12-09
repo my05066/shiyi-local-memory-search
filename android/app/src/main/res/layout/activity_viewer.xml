@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#13251D" android:orientation="vertical" android:padding="14dp" android:id="@+id/screen">
+    <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="返回拾忆" android:id="@+id/close" style="@style/Chip" />
+    <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitCenter" android:id="@+id/full_image" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textColor="#FFFFFF" android:layout_marginTop="8dp" android:id="@+id/viewer_name" style="@style/Heading" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textColor="#D1E3D6" android:layout_marginBottom="8dp" android:id="@+id/viewer_source" style="@style/Body" />
+</LinearLayout>

@@ -7,3 +7,10 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .DS_Store
+
+/android/**/local.properties
+/android/**/.gradle/
+/android/**/.kotlin/
+/android/**/build/
+*.apk
+*.aab

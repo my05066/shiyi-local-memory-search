@@ -1,0 +1,44 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/screen" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/hero" style="@style/Card">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="拾忆" android:textColor="@color/green" android:textSize="36sp" style="@style/Heading" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="说出记得的线索，找回那张图。" android:layout_marginBottom="16dp" style="@style/Body" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                <EditText android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:background="@drawable/card" android:paddingHorizontal="12dp" android:hint="比如：老师发的实验安排表" android:textSize="15sp" android:singleLine="true" android:imeOptions="actionSearch" android:inputType="text" android:layout_marginEnd="8dp" android:id="@+id/query" />
+                <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="搜索" android:id="@+id/search" style="@style/Action" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:text="蓝色背景的Python教程截图" android:id="@+id/example_python" style="@style/Chip" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                <Button android:layout_width="0dp" android:layout_height="wrap_content" android:text="老师发的实验安排表" android:layout_weight="2" android:layout_marginEnd="6dp" android:id="@+id/example_lab" style="@style/Chip" />
+                <Button android:layout_width="0dp" android:layout_height="wrap_content" android:text="课表" android:layout_weight="1" android:layout_marginEnd="6dp" android:id="@+id/example_class" style="@style/Chip" />
+                <Button android:layout_width="0dp" android:layout_height="wrap_content" android:text="风景照片" android:layout_weight="1" android:id="@+id/example_photo" style="@style/Chip" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/intro" style="@style/Card">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/intro_title" android:text="让拾忆认识你的相册" style="@style/Heading" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/intro_copy" android:text="授权读取相册后，拾忆会自动整理图片和截图中的文字。照片和索引只保存在本机。" android:layout_marginTop="6dp" android:layout_marginBottom="8dp" style="@style/Body" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="去授权" android:layout_marginEnd="8dp" android:id="@+id/grant" style="@style/Action" />
+                <Button android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="先用示例相册体验" android:id="@+id/use_samples" style="@style/Chip" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Card">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="相册索引" style="@style/Heading" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="正在准备本地语义模型…" android:layout_marginTop="6dp" android:id="@+id/model_status" style="@style/Body" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="正在读取索引…" android:layout_marginTop="4dp" android:id="@+id/counts" style="@style/Body" />
+            <ProgressBar android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:layout_marginTop="6dp" android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:visibility="gone" android:id="@+id/index_detail" android:maxLines="2" android:ellipsize="end" style="@style/Body" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="立即索引" android:layout_marginEnd="8dp" android:id="@+id/run_index" style="@style/Chip" />
+                <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="使用指南" android:id="@+id/guide" style="@style/Chip" />
+            </LinearLayout>
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="搜索结果" android:layout_marginBottom="8dp" android:id="@+id/results_title" style="@style/Heading" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/message" style="@style/Card">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="也可以点选上方示例，试试用一句话找图。" android:gravity="center" android:minHeight="76dp" android:id="@+id/empty" android:accessibilityLiveRegion="polite" style="@style/Body" />
+        </LinearLayout>
+        <androidx.recyclerview.widget.RecyclerView android:layout_width="match_parent" android:layout_height="wrap_content" android:clipToPadding="false" android:nestedScrollingEnabled="false" android:overScrollMode="never" android:id="@+id/results" />
+    </LinearLayout>
+</ScrollView>

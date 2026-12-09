@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="4dp" android:padding="9dp" android:foreground="?android:attr/selectableItemBackground" style="@style/Card">
+    <ImageView android:layout_width="match_parent" android:layout_height="112dp" android:background="@drawable/hero" android:scaleType="fitCenter" android:importantForAccessibility="no" android:id="@+id/thumbnail" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textColor="@color/green" android:layout_marginTop="5dp" android:id="@+id/score" style="@style/Body" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textSize="14sp" android:maxLines="2" android:ellipsize="end" android:id="@+id/file_name" style="@style/Heading" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:id="@+id/meta" style="@style/Body" />
+</LinearLayout>
