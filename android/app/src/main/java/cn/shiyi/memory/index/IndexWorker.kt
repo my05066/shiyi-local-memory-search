@@ -35,6 +35,8 @@ object IndexSchedule {
     const val ONCE = "相册即时索引"
     const val PERIODIC = "相册定期索引"
     const val MANUAL = "相册手动索引"
+    const val PERIODIC_INTERVAL_HOURS = 1L
+    const val PERIODIC_INITIAL_DELAY_MINUTES = 15L
     private val battery = Constraints.Builder().setRequiresBatteryNotLow(true).build()
 
     // 手动请求单独排队，升级前留下的自动任务可能仍有电量限制。
@@ -54,8 +56,9 @@ object IndexSchedule {
         val manager = WorkManager.getInstance(context)
         manager.enqueueUniqueWork(ONCE, if (afterGrant) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,
             immediateRequest())
-        manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<IndexWorker>(12, TimeUnit.HOURS).setConstraints(battery)
-                .setInitialDelay(12, TimeUnit.HOURS).build())
+        manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<IndexWorker>(PERIODIC_INTERVAL_HOURS, TimeUnit.HOURS)
+                .setConstraints(battery)
+                .setInitialDelay(PERIODIC_INITIAL_DELAY_MINUTES, TimeUnit.MINUTES).build())
     }
 }

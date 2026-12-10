@@ -11,6 +11,8 @@ import android.provider.Settings
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
+import cn.shiyi.memory.index.refreshBatteryWhitelist
+import cn.shiyi.memory.index.requestBatteryWhitelist
 
 class GuideActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,6 +22,8 @@ class GuideActivity : Activity() {
         findViewById<View>(R.id.screen).applyScreenInsets()
         findViewById<View>(R.id.close).setOnClickListener { finish() }
         findViewById<View>(R.id.app_settings).setOnClickListener { startActivity(settingsIntent(this)) }
+        findViewById<View>(R.id.battery_whitelist_request).setOnClickListener { requestBatteryWhitelist() }
+        refreshBatteryWhitelist(R.id.battery_whitelist_request)
         findViewById<View>(R.id.battery_settings).setOnClickListener {
             try {
                 startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
@@ -30,6 +34,11 @@ class GuideActivity : Activity() {
             }
         }
         bindCrashRecord()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshBatteryWhitelist(R.id.battery_whitelist_request)
     }
 
     private fun bindCrashRecord() {

@@ -31,6 +31,14 @@
             <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="删除示例图片" android:visibility="gone" android:id="@+id/delete_samples" style="@style/Chip" />
             <ProgressBar android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:layout_marginTop="6dp" android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:visibility="gone" android:id="@+id/index_detail" android:maxLines="2" android:ellipsize="end" style="@style/Body" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:id="@+id/battery_whitelist_status" android:accessibilityLiveRegion="polite" style="@style/Body" />
+            <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/battery_whitelist" style="@style/Chip" />
+            <Switch android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:id="@+id/watch_service" android:minHeight="48dp" android:checked="false"
+                android:saveEnabled="false" android:text="后台留意新照片" style="@style/Body" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp" style="@style/Body"
+                android:text="开启后，拍了新照片不用打开拾忆也会自动整理。允许通知后，通知栏会常驻一条提示。后台监听会多用一点电，荣耀仍可能中断监听，配合省电白名单效果更好。" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                 <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="立即索引" android:layout_marginEnd="8dp" android:id="@+id/run_index" style="@style/Chip" />
                 <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="使用指南" android:id="@+id/guide" style="@style/Chip" />

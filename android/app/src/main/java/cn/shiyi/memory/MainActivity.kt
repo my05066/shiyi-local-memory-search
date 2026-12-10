@@ -1,7 +1,10 @@
 package cn.shiyi.memory
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.BatteryManager
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -9,6 +12,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -18,15 +22,21 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.WorkQuery
 import androidx.work.await
 import cn.shiyi.memory.core.SearchFusion
 import cn.shiyi.memory.data.IndexDb
 import cn.shiyi.memory.index.IndexSchedule
+import cn.shiyi.memory.index.IndexWatchService
 import cn.shiyi.memory.index.MediaIndexer
+import cn.shiyi.memory.index.WATCH_SERVICE_ENABLED
+import cn.shiyi.memory.index.refreshBatteryWhitelist
+import cn.shiyi.memory.index.requestBatteryWhitelist
 import cn.shiyi.memory.model.ClipEncoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -44,10 +54,44 @@ class MainActivity : ComponentActivity() {
     private var lastCompleted: WorkInfo? = null
     private var periodic = emptyList<WorkInfo>()
     private val preferences by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
+    private val watchNotificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted && preferences.getBoolean(WATCH_SERVICE_ENABLED, false)) {
+            Toast.makeText(this, "未允许通知。监听仍可运行，可在系统的活跃应用列表查看。", Toast.LENGTH_LONG).show()
+        }
+    }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) scheduleAfterGrant()
         updateIntro()
         refreshCounts()
+    }
+
+    private fun checkGalleryOnResume() {
+        if (submittingIndex) return
+        submittingIndex = true
+        lifecycleScope.launch {
+            try {
+                val query = WorkQuery.fromUniqueWorkNames(
+                    listOf(IndexSchedule.ONCE, IndexSchedule.MANUAL, IndexSchedule.PERIODIC)
+                )
+                val work = WorkManager.getInstance(this@MainActivity).getWorkInfosFlow(query).first()
+                val alreadyScheduled = work.any {
+                    it.state == WorkInfo.State.RUNNING ||
+                        (it.periodicityInfo == null && !it.state.isFinished)
+                }
+                if (!alreadyScheduled && MediaIndexer.canReadGallery(this@MainActivity)) {
+                    IndexSchedule.scheduleImmediate(this@MainActivity).await()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                text(R.id.index_detail).apply {
+                    visibility = View.VISIBLE
+                    text = "暂时无法安排索引，请稍后重试。"
+                }
+            } finally {
+                submittingIndex = false
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,6 +138,9 @@ class MainActivity : ComponentActivity() {
         }
         findViewById<View>(R.id.delete_samples).setOnClickListener(::removeSamples)
         findViewById<View>(R.id.run_index).setOnClickListener { runIndex() }
+        findViewById<Button>(R.id.battery_whitelist).setOnClickListener { requestBatteryWhitelist() }
+        refreshBatteryWhitelist(R.id.battery_whitelist)
+        setupIndexWatch()
         findViewById<View>(R.id.guide).setOnClickListener { startActivity(Intent(this, GuideActivity::class.java)) }
         observeIndex()
         permissionBefore = MediaIndexer.canReadGallery(this)
@@ -102,18 +149,49 @@ class MainActivity : ComponentActivity() {
         savedInstanceState?.getString("query")?.takeIf(String::isNotBlank)?.let(::search)
     }
 
+    private fun setupIndexWatch() {
+        val service = Intent(this, IndexWatchService::class.java)
+        findViewById<Switch>(R.id.watch_service).apply {
+            isChecked = preferences.getBoolean(WATCH_SERVICE_ENABLED, false)
+            if (isChecked) startIndexWatch(service)
+            setOnCheckedChangeListener { _, enabled ->
+                preferences.edit().putBoolean(WATCH_SERVICE_ENABLED, enabled).apply()
+                if (enabled) {
+                    startIndexWatch(service)
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        watchNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                } else {
+                    stopService(service)
+                }
+            }
+        }
+    }
+
+    private fun startIndexWatch(service: Intent) {
+        try {
+            startForegroundService(service)
+        } catch (_: IllegalStateException) {
+            Toast.makeText(this, "系统暂时无法启动后台监听，请稍后重新打开拾忆。", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun android.view.Window.setDecorFitsSystemWindowsIfSupported() {
         if (android.os.Build.VERSION.SDK_INT >= 30) setDecorFitsSystemWindows(false)
     }
 
     override fun onResume() {
         super.onResume()
+        refreshBatteryWhitelist(R.id.battery_whitelist)
         val granted = MediaIndexer.canReadGallery(this)
         if (granted && !permissionBefore) scheduleAfterGrant()
         if (!granted && permissionBefore && lastQuery.isNotBlank()) search(lastQuery)
         permissionBefore = granted
         updateIntro()
         refreshCounts()
+        if (granted) checkGalleryOnResume()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

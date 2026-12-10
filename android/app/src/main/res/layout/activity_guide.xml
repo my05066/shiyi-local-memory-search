@@ -11,6 +11,8 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Card">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="二、后台运行设置" style="@style/Heading" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="如果后台索引经常中断，可以在系统设置中允许拾忆后台运行。" android:layout_marginTop="8dp" style="@style/Body" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:id="@id/battery_whitelist_status" android:accessibilityLiveRegion="polite" style="@style/Body" />
+            <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:id="@+id/battery_whitelist_request" style="@style/Action" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="1. 荣耀或华为手机可进入「设置 → 应用 → 拾忆 → 耗电管理」。&#10;2. 选择允许后台运行，或在电池优化设置中取消对拾忆的优化。" android:layout_marginVertical="10dp" style="@style/Body" />
             <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="打开电池优化设置" android:id="@+id/battery_settings" style="@style/Action" />
         </LinearLayout>
