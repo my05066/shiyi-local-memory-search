@@ -6,6 +6,9 @@ import java.util.Locale
 import kotlin.math.round
 
 object SearchFusion {
+    // 真实模型实测：真正匹配最低 0.290，无关查询最高 0.246。
+    const val MIN_SCORE = 0.27
+
     data class Candidate(
         val sourceId: String,
         val fileName: String,
@@ -92,6 +95,7 @@ object SearchFusion {
         }
         return best.values.sortedWith(compareByDescending<Result> { it.score }
             .thenBy { it.candidate.fileName }.thenBy { it.candidate.page ?: 0 })
+            .filter { it.score >= MIN_SCORE }
             .take(limit).map { it.copy(score = round(it.score.coerceAtMost(1.0) * 1000) / 1000) }
     }
 

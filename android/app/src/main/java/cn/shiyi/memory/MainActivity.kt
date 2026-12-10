@@ -1,6 +1,7 @@
 package cn.shiyi.memory
 
 import android.content.Intent
+import android.os.BatteryManager
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -9,6 +10,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
@@ -16,6 +18,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.await
 import cn.shiyi.memory.core.SearchFusion
 import cn.shiyi.memory.data.IndexDb
 import cn.shiyi.memory.index.IndexSchedule
@@ -36,6 +39,9 @@ class MainActivity : ComponentActivity() {
     private var permissionBefore = false
     private var usingSamples = false
     private var immediate = emptyList<WorkInfo>()
+    private var manual = emptyList<WorkInfo>()
+    private var submittingIndex = false
+    private var lastCompleted: WorkInfo? = null
     private var periodic = emptyList<WorkInfo>()
     private val preferences by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -86,7 +92,8 @@ class MainActivity : ComponentActivity() {
             schedule()
             findViewById<Button>(R.id.example_python).performClick()
         }
-        findViewById<View>(R.id.run_index).setOnClickListener { schedule() }
+        findViewById<View>(R.id.delete_samples).setOnClickListener(::removeSamples)
+        findViewById<View>(R.id.run_index).setOnClickListener { runIndex() }
         findViewById<View>(R.id.guide).setOnClickListener { startActivity(Intent(this, GuideActivity::class.java)) }
         observeIndex()
         permissionBefore = MediaIndexer.canReadGallery(this)
@@ -134,9 +141,31 @@ class MainActivity : ComponentActivity() {
     private fun updateIntro() {
         val hasPermission = MediaIndexer.canReadGallery(this)
         findViewById<View>(R.id.intro).visibility = if (hasPermission) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.intro_copy).visibility = if (usingSamples) View.GONE else View.VISIBLE
-        findViewById<View>(R.id.use_samples).visibility = if (usingSamples) View.GONE else View.VISIBLE
-        text(R.id.intro_title).text = if (usingSamples) "当前使用示例相册" else "让拾忆认识你的相册"
+        val removed = preferences.getBoolean(MediaIndexer.SAMPLES_REMOVED, false)
+        val showSamples = usingSamples && !removed
+        findViewById<View>(R.id.intro_copy).visibility = if (showSamples) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.use_samples).visibility = if (showSamples || removed) View.GONE else View.VISIBLE
+        text(R.id.intro_title).text = if (showSamples) "当前使用示例相册" else "让拾忆认识你的相册"
+    }
+
+    private fun removeSamples(button: View) {
+        button.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) { MediaIndexer(applicationContext).removeSamples() }
+                usingSamples = false
+                Toast.makeText(this@MainActivity, "示例图片已删除", Toast.LENGTH_SHORT).show()
+                updateIntro()
+                refreshSearch()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                Toast.makeText(this@MainActivity, "暂时无法删除示例图片，请重试。", Toast.LENGTH_SHORT).show()
+                refreshCounts()
+            } finally {
+                button.isEnabled = true
+            }
+        }
     }
 
     private fun checkModel() {
@@ -155,13 +184,14 @@ class MainActivity : ComponentActivity() {
     private fun observeIndex() {
         val manager = WorkManager.getInstance(this)
         manager.getWorkInfosForUniqueWorkLiveData(IndexSchedule.ONCE).observe(this) {
-            val finished = immediate.any { item -> !item.state.isFinished } && it.orEmpty().all { item -> item.state.isFinished }
+            val previous = immediate
             immediate = it.orEmpty()
-            renderProgress()
-            if (finished) {
-                if (it.orEmpty().any { item -> item.state == WorkInfo.State.SUCCEEDED }) checkModel()
-                refreshSearch()
-            }
+            onImmediateChanged(previous, immediate)
+        }
+        manager.getWorkInfosForUniqueWorkLiveData(IndexSchedule.MANUAL).observe(this) {
+            val previous = manual
+            manual = it.orEmpty()
+            onImmediateChanged(previous, manual)
         }
         manager.getWorkInfosForUniqueWorkLiveData(IndexSchedule.PERIODIC).observe(this) {
             val finished = periodic.any { item -> item.state == WorkInfo.State.RUNNING } &&
@@ -172,14 +202,66 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun onImmediateChanged(previous: List<WorkInfo>, current: List<WorkInfo>) {
+        val unfinished = previous.filter { !it.state.isFinished }.map { it.id }.toSet()
+        val completed = current.filter { it.state.isFinished && it.id in unfinished }
+        val latest = completed.lastOrNull() ?: current.lastOrNull { it.state.isFinished }
+        if (completed.isNotEmpty() || lastCompleted == null) lastCompleted = latest
+        renderProgress()
+        if (completed.isNotEmpty()) {
+            if (completed.any { it.state == WorkInfo.State.SUCCEEDED }) checkModel()
+            refreshSearch()
+        }
+    }
+
+    private fun activeIndex() = (manual + immediate + periodic).firstOrNull { it.state == WorkInfo.State.RUNNING }
+
+    private fun batteryStatus(): String {
+        val percent = getSystemService(BatteryManager::class.java)
+            ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        return if (percent != null && percent in 0..100) "当前电量 $percent%" else "当前电量未知"
+    }
+
+    private fun runIndex() {
+        val active = activeIndex()
+        if (active != null) {
+            val total = active.progress.getInt("total", 0)
+            val done = active.progress.getInt("done", 0)
+            val message = if (total > 0) "正在索引第 ${(done + 1).coerceAtMost(total)} / $total 张"
+                else "正在准备图片索引…"
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (submittingIndex || manual.any { !it.state.isFinished }) {
+            Toast.makeText(this, "正在等待系统安排索引（${batteryStatus()}）。", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val automaticQueued = immediate.any { !it.state.isFinished }
+        submittingIndex = true
+        lifecycleScope.launch {
+            try {
+                IndexSchedule.scheduleImmediate(this@MainActivity).await()
+                val message = if (automaticQueued) "正在等待系统安排索引（${batteryStatus()}）。" else "开始索引相册…"
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                Toast.makeText(this@MainActivity, "暂时无法安排索引，请稍后重试。", Toast.LENGTH_SHORT).show()
+            } finally {
+                submittingIndex = false
+            }
+        }
+    }
+
     private fun refreshSearch() {
         refreshCounts()
         if (lastQuery.isNotBlank()) search(lastQuery, automatic = true)
     }
 
     private fun renderProgress() {
-        val active = (immediate + periodic).firstOrNull { it.state == WorkInfo.State.RUNNING }
-        val queued = immediate.any { !it.state.isFinished }
+        val active = activeIndex()
+        val waiting = manual + immediate
         val progress = findViewById<ProgressBar>(R.id.progress)
         val total = active?.progress?.getInt("total", 0) ?: 0
         val done = active?.progress?.getInt("done", 0) ?: 0
@@ -187,12 +269,12 @@ class MainActivity : ComponentActivity() {
         progress.isIndeterminate = total == 0
         progress.max = total.coerceAtLeast(1)
         progress.progress = done
-        findViewById<View>(R.id.run_index).isEnabled = !queued && active == null
-        val latest = immediate.lastOrNull()
+        val latest = lastCompleted
         val detail = when {
             active != null && total > 0 -> "已处理 $done / $total 张  ${active.progress.getString("name").orEmpty()}"
             active != null -> "正在准备图片索引…"
-            queued -> "索引已排队，将在电量充足时开始。"
+            waiting.any { it.state == WorkInfo.State.ENQUEUED } -> "索引已排队，等待系统安排（${batteryStatus()}）。"
+            waiting.any { it.state == WorkInfo.State.BLOCKED } -> "索引被系统暂缓（${batteryStatus()}），稍后会自动开始。"
             latest?.state == WorkInfo.State.FAILED -> latest.outputData.getString("message").orEmpty()
             else -> (latest?.outputData?.getInt("skipped", 0) ?: 0).takeIf { it > 0 }
                 ?.let { "$it 张图片暂时无法读取，下次索引会重试。" }.orEmpty()
@@ -206,15 +288,23 @@ class MainActivity : ComponentActivity() {
     private fun refreshCounts() {
         statusJob?.cancel()
         statusJob = lifecycleScope.launch {
-            text(R.id.counts).text = withContext(Dispatchers.IO) {
-                try {
+            try {
+                val (summary, samples) = withContext(Dispatchers.IO) {
                     val granted = MediaIndexer.canReadGallery(this@MainActivity)
-                    val count = IndexDb.get(this@MainActivity).count(granted)
+                    val db = IndexDb.get(this@MainActivity)
+                    val samples = db.count(includeGallery = false)
+                    val count = if (granted) db.count(includeGallery = true) else samples
                     val total = MediaIndexer(this@MainActivity).galleryCount()
-                    if (total == null) "已索引 $count 张" else "已索引 $count 张（含示例） · 相册共 $total 张"
-                } catch (_: Exception) {
-                    "暂时无法读取索引数量。"
+                    val includesSamples = if (samples > 0 && total != null) "（含示例）" else ""
+                    val galleryTotal = if (total == null) "" else " · 相册共 $total 张"
+                    "已索引 $count 张$includesSamples$galleryTotal" to samples
                 }
+                text(R.id.counts).text = summary
+                findViewById<View>(R.id.delete_samples).visibility = if (samples > 0) View.VISIBLE else View.GONE
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                text(R.id.counts).text = "暂时无法读取索引数量。"
             }
         }
     }
@@ -238,17 +328,24 @@ class MainActivity : ComponentActivity() {
                     val embedding = ClipEncoder.get(this@MainActivity).encodeText(term)
                     val items = IndexDb.get(this@MainActivity).searchItems(MediaIndexer.canReadGallery(this@MainActivity))
                     val byId = items.associateBy { it.candidate.sourceId }
-                    SearchFusion.search(term, items.map { it.candidate }, embedding, limit = 30).map {
+                    SearchFusion.search(term, items.map { it.candidate }, embedding, limit = 16).map {
                         ResultRow(byId.getValue(it.candidate.sourceId).media, it.score)
                     }
                 }
                 text(R.id.model_status).text = "本地语义模型已就绪"
                 results.submitList(hits)
                 text(R.id.results_title).text = if (hits.isEmpty()) "搜索结果" else "搜索结果 · ${hits.size} 张"
-                if (hits.isEmpty()) showMessage(if ((immediate + periodic).any { it.state == WorkInfo.State.RUNNING } ||
-                    immediate.any { !it.state.isFinished }) "图片正在整理，索引完成后会自动更新结果。"
-                    else "没有找到相关图片。可以换一个画面线索，或试试截图里写着的词。")
-                else findViewById<View>(R.id.message).visibility = View.GONE
+                if (hits.isEmpty()) {
+                    val indexing = activeIndex() != null || (manual + immediate).any { !it.state.isFinished }
+                    val message = if (indexing) {
+                        "图片正在整理，索引完成后会自动更新结果。"
+                    } else {
+                        "没有找到相关图片。可以换一个画面线索，或试试截图里写着的词。"
+                    }
+                    showMessage(message)
+                } else {
+                    findViewById<View>(R.id.message).visibility = View.GONE
+                }
                 if (!automatic) findViewById<View>(R.id.screen).post {
                     val title = findViewById<View>(R.id.results_title)
                     (findViewById<View>(R.id.screen) as android.widget.ScrollView).smoothScrollTo(0, title.top)

@@ -28,6 +28,7 @@
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="相册索引" style="@style/Heading" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="正在准备本地语义模型…" android:layout_marginTop="6dp" android:id="@+id/model_status" style="@style/Body" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="正在读取索引…" android:layout_marginTop="4dp" android:id="@+id/counts" style="@style/Body" />
+            <Button android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="删除示例图片" android:visibility="gone" android:id="@+id/delete_samples" style="@style/Chip" />
             <ProgressBar android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:layout_marginTop="6dp" android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:visibility="gone" android:id="@+id/index_detail" android:maxLines="2" android:ellipsize="end" style="@style/Body" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">

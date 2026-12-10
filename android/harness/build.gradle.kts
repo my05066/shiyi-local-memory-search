@@ -32,3 +32,9 @@ tasks.register<JavaExec>("verifyDecode") {
     mainClass.set("cn.shiyi.memory.harness.DecodeVerificationKt")
     maxHeapSize = "256m"
 }
+
+tasks.register<JavaExec>("runThresholdProbe") {
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("cn.shiyi.memory.harness.ThresholdProbeKt")
+    workingDir = projectDir
+}

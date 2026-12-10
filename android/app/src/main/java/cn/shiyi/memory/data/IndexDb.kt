@@ -57,6 +57,10 @@ class IndexDb private constructor(context: Context) : SQLiteOpenHelper(context, 
         writableDatabase.delete("media_items", "media_id=?", arrayOf(id.toString()))
     }
 
+    fun deleteSamples() {
+        writableDatabase.delete("media_items", "source=1", null)
+    }
+
     fun deleteAbsent(ids: Set<Long>) {
         val db = writableDatabase
         db.beginTransaction()

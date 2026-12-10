@@ -34,21 +34,26 @@ class IndexWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 object IndexSchedule {
     const val ONCE = "相册即时索引"
     const val PERIODIC = "相册定期索引"
+    const val MANUAL = "相册手动索引"
     private val battery = Constraints.Builder().setRequiresBatteryNotLow(true).build()
 
+    // 手动请求单独排队，升级前留下的自动任务可能仍有电量限制。
+    fun scheduleImmediate(context: Context) = WorkManager.getInstance(context)
+        .enqueueUniqueWork(MANUAL, ExistingWorkPolicy.APPEND_OR_REPLACE, immediateRequest())
+
+    private fun immediateRequest() = if (android.os.Build.VERSION.SDK_INT >= 31) {
+        try {
+            OneTimeWorkRequestBuilder<IndexWorker>()
+                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST).build()
+        } catch (_: IllegalArgumentException) {
+            OneTimeWorkRequestBuilder<IndexWorker>().build()
+        }
+    } else OneTimeWorkRequestBuilder<IndexWorker>().build()
+
     fun scheduleAll(context: Context, afterGrant: Boolean = false) {
-        val immediate = if (android.os.Build.VERSION.SDK_INT >= 31) {
-            try {
-                OneTimeWorkRequestBuilder<IndexWorker>().setConstraints(battery)
-                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST).build()
-            } catch (_: IllegalArgumentException) {
-                // 当前系统的加急作业不能同时使用电量限制，保留电量限制。
-                OneTimeWorkRequestBuilder<IndexWorker>().setConstraints(battery).build()
-            }
-        } else OneTimeWorkRequestBuilder<IndexWorker>().setConstraints(battery).build()
         val manager = WorkManager.getInstance(context)
         manager.enqueueUniqueWork(ONCE, if (afterGrant) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,
-            immediate)
+            immediateRequest())
         manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<IndexWorker>(12, TimeUnit.HOURS).setConstraints(battery)
                 .setInitialDelay(12, TimeUnit.HOURS).build())

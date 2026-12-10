@@ -13,6 +13,7 @@ import cn.shiyi.memory.data.Pictures
 import cn.shiyi.memory.model.ClipEncoder
 import cn.shiyi.memory.model.LocalModels
 import cn.shiyi.memory.model.OcrEngine
+import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.nio.ByteBuffer
@@ -89,14 +90,27 @@ class MediaIndexer(private val context: Context) {
         return rows.sortedWith(compareByDescending<MediaItem> { it.screenshot }.thenByDescending { it.date })
     }
 
-    private fun samples() = context.assets.list("sample").orEmpty().sorted().map { name ->
-        val image = LocalModels.file(context, "sample/$name")
-        val hash = MessageDigest.getInstance("SHA-256").digest(name.toByteArray(Charsets.UTF_8))
-        val id = ByteBuffer.wrap(hash).long or Long.MIN_VALUE
-        MediaItem(id, Uri.fromFile(image).toString(), name, "示例相册", "", 0, image.lastModified(), image.length(), 1)
+    suspend fun removeSamples() = lock.withLock {
+        val directory = File(context.filesDir, "sample")
+        if (directory.exists()) check(directory.deleteRecursively()) { "无法删除示例图片副本" }
+        IndexDb.get(context).deleteSamples()
+        check(settings.edit().putBoolean(SAMPLES_REMOVED, true).commit()) { "无法保存示例相册设置" }
+    }
+
+    private val settings get() = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    private fun samples(): List<MediaItem> {
+        if (settings.getBoolean(SAMPLES_REMOVED, false)) return emptyList()
+        return context.assets.list("sample").orEmpty().sorted().map { name ->
+            val image = LocalModels.file(context, "sample/$name")
+            val hash = MessageDigest.getInstance("SHA-256").digest(name.toByteArray(Charsets.UTF_8))
+            val id = ByteBuffer.wrap(hash).long or Long.MIN_VALUE
+            MediaItem(id, Uri.fromFile(image).toString(), name, "示例相册", "", 0, image.lastModified(), image.length(), 1)
+        }
     }
 
     companion object {
+        const val SAMPLES_REMOVED = "samples_removed"
         private val lock = Mutex()
         private const val MediaStoreVolume = "external"
         fun permission(): String = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES
